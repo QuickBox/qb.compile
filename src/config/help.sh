@@ -50,7 +50,7 @@ Compilation Options:
   --libtorrent                   : Compile libtorrent (for rTorrent)
   --libtorrent-version [version] : Specify a custom libtorrent version (e.g., 0.13.8) instead of latest
   --libtorrent-rasterbar         : Compile libtorrent-rasterbar (required for qBittorrent)
-  --rasterbar-version [version]  : Specify a custom libtorrent-rasterbar version (e.g., 2.0.13) instead of the pinned 2.0.14 default
+  --rasterbar-version [version]  : Specify a custom libtorrent-rasterbar version (e.g., 2.0.15) instead of the pinned 2.0.16 default
   --qbittorrent                  : Compile qBittorrent (requires libtorrent-rasterbar & Qt6. flags 'libtorrent-rasterbar' & 'qt6' automatically)
   --qt6                          : Compile Qt6 libraries (required for qBittorrent 5.0.0+)
   --rtorrent                     : Compile rTorrent (requires libtorrent)

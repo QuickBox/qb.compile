@@ -15,7 +15,7 @@
 #  --gcc                     : Compile GCC (useful for compiling other components on older systems)
 #  --intel-media-driver      : Compile Intel Media Driver (for hardware acceleration)
 #  --libtorrent-rasterbar    : Compile libtorrent-rasterbar (required for qBittorrent)
-#  --rasterbar-version       : Specify a custom libtorrent-rasterbar version (e.g., 2.0.13) instead of latest
+#  --rasterbar-version       : Specify a custom libtorrent-rasterbar version (e.g., 2.0.15) instead of the pinned default
 #  --libtorrent              : Compile libtorrent (for rTorrent)
 #  --libtorrent-version      : Specify a custom libtorrent version (e.g., 0.13.8) instead of latest
 #  --python                  : Compile Python 3.11.5 & 3.13.5 and create .deb packages (skips native OS versions)

@@ -229,14 +229,14 @@ qbcompile::get::libtorrent_rasterbar_version() {
     mflibs::shell::text::cyan "Using custom libtorrent-rasterbar version: ${libtorrent_rasterbar_version}"
     return 0
   fi
-  # Pin the default to the 2.0.x stable line. The qBittorrent-nox and Deluge
-  # binaries we ship link against libtorrent-rasterbar 2.0.13; the 2.1.x tags are
-  # arvidn's development branch, which those clients cannot load. Pinning the
+  # Pin the default to the 2.0.x stable line. qBittorrent and Deluge share one
+  # libtorrent-rasterbar package on a server, and Deluge 2.2 does not run on 2.1.x,
+  # so the shared package stays on 2.0.x for both. Pinning the
   # exact patch also keeps the compiled package in lockstep with the qBittorrent
   # binary's embedded lt-version token, avoiding intra-2.0 drift. Override with
   # --rasterbar-version.
   declare -xg libtorrent_rasterbar_version
-  libtorrent_rasterbar_version="2.0.14"
+  libtorrent_rasterbar_version="2.0.16"
   mflibs::shell::text::cyan "Using pinned stable libtorrent-rasterbar version: ${libtorrent_rasterbar_version}"
 }
 

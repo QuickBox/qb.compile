@@ -61,7 +61,7 @@ Then build something:
 
 ```bash
 sudo qb-compile --help
-sudo qb-compile --qbittorrent --rasterbar-version 2.0.14
+sudo qb-compile --qbittorrent --rasterbar-version 2.0.16
 sudo qb-compile --list-packages
 ```
 
@@ -79,7 +79,7 @@ Compilation options:
 | `--libtorrent` | Compile libtorrent (rakshasa), for rTorrent |
 | `--libtorrent-version <version>` | Use this libtorrent version instead of the latest |
 | `--libtorrent-rasterbar` | Compile libtorrent-rasterbar |
-| `--rasterbar-version <version>` | Use this libtorrent-rasterbar version instead of the pinned default (currently 2.0.14) |
+| `--rasterbar-version <version>` | Use this libtorrent-rasterbar version instead of the pinned default (currently 2.0.16) |
 | `--python` | Compile Python 3.11.5 and 3.13.5 (skips versions native to the distro) |
 | `--python-version <version>` | Prefer this Python version (legacy option) |
 | `--python3-libtorrent` | Compile the Python 3 libtorrent bindings |
