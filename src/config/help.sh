@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: help
-# @version: 1.0.9
+# @version: 1.0.10
 # @project_name: qb-compile
 # @description: Help configuration file for qb-compile script
 #
@@ -52,6 +52,8 @@ Compilation Options:
   --libtorrent-rasterbar         : Compile libtorrent-rasterbar (required for qBittorrent)
   --rasterbar-version [version]  : Specify a custom libtorrent-rasterbar version (e.g., 2.0.15) instead of the pinned 2.0.16 default
   --qbittorrent                  : Compile qBittorrent (requires libtorrent-rasterbar & Qt6. flags 'libtorrent-rasterbar' & 'qt6' automatically)
+  --qbittorrent-hdd              : Compile qBittorrent with libtorrent-rasterbar linked in statically (for hard-disk servers; needs no libtorrent-rasterbar package)
+  --hdd-rasterbar-version [ver]  : Specify the libtorrent-rasterbar version for --qbittorrent-hdd (default 1.2.20)
   --qt6                          : Compile Qt6 libraries (required for qBittorrent 5.0.0+)
   --rtorrent                     : Compile rTorrent (requires libtorrent)
   --rtorrent-version [version]   : Specify a custom rTorrent version (e.g., 0.9.8) instead of latest

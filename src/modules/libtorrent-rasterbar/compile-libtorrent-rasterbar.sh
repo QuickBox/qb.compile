@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: compile-libtorrent-rasterbar
-# @version: 1.0.8
+# @version: 1.0.9
 # @project_name: qb-compile
 # @description: Compilation script for libtorrent-rasterbar for qb-compile
 #
@@ -22,6 +22,34 @@
 ################################################################################
 # shellcheck disable=SC1090,SC2154
 ################################################################################
+
+################################################################################
+# @description: Function to clone libtorrent-rasterbar at a release tag. Shared by the
+#               shared-library module and the static hard-disk build.
+# @param: $1 (src_dir) - directory to clone into (must not exist)
+# @param: $2 (version) - release version; the tag is v<version>
+# @example: qbcompile::rasterbar::fetch_source "${SRC_DIR}" "2.0.16"
+# @break
+################################################################################
+qbcompile::rasterbar::fetch_source() {
+  local src_dir="$1" version="$2"
+  mflibs::shell::text::blue "Cloning libtorrent-rasterbar repository..."
+  git clone --recurse-submodules https://github.com/arvidn/libtorrent.git "${src_dir}" 2>&1 | sudo tee -a "${mflibs_log_location}" >/dev/null
+  if [[ ${PIPESTATUS[0]} -ne 0 ]]; then
+    mflibs::shell::text::red "Failed to clone libtorrent repository."
+    exit 1
+  fi
+  cd "${src_dir}" || {
+    mflibs::shell::text::red "Failed to enter libtorrent directory: ${src_dir}"
+    exit 1
+  }
+  mflibs::shell::text::blue "Checking out libtorrent-rasterbar version ${version}..."
+  git checkout -f "v${version}" 2>&1 | sudo tee -a "${mflibs_log_location}" >/dev/null
+  if [[ ${PIPESTATUS[0]} -ne 0 ]]; then
+    mflibs::shell::text::red "Failed to checkout v${version}"
+    exit 1
+  fi
+}
 
 ################################################################################
 # @description: Function to compile libtorrent-rasterbar and create a .deb package
@@ -101,23 +129,7 @@ qbcompile::compile::libtorrent_rasterbar() {
     export PATH="/usr/local/gcc-${gcc_version}/bin:/usr/local/openssl/bin:${PATH}"
   fi
   export BOOST_ROOT="/usr"
-  # Clone
-  mflibs::shell::text::blue "Cloning libtorrent-rasterbar repository..."
-  git clone --recurse-submodules https://github.com/arvidn/libtorrent.git "${SRC_DIR}" 2>&1 | sudo tee -a "${mflibs_log_location}" >/dev/null
-  if [[ ${PIPESTATUS[0]} -ne 0 ]]; then
-    mflibs::shell::text::red "Failed to clone libtorrent repository."
-    exit 1
-  fi
-  cd "${SRC_DIR}" || {
-    mflibs::shell::text::red "Failed to enter libtorrent directory: ${SRC_DIR}"
-    exit 1
-  }
-  mflibs::shell::text::blue "Checking out libtorrent-rasterbar version ${libtorrent_rasterbar_version}..."
-  git checkout -f "v${libtorrent_rasterbar_version}" 2>&1 | sudo tee -a "${mflibs_log_location}" >/dev/null
-  if [[ ${PIPESTATUS[0]} -ne 0 ]]; then
-    mflibs::shell::text::red "Failed to checkout v${libtorrent_rasterbar_version}"
-    exit 1
-  fi
+  qbcompile::rasterbar::fetch_source "${SRC_DIR}" "${libtorrent_rasterbar_version}"
   # Configure
   mflibs::shell::text::blue "Configuring libtorrent-rasterbar..."
   if [[ "${codename}" == "bullseye" ]]; then
@@ -257,4 +269,73 @@ EOF
   # Update local package repository index
   qbcompile::update_repo_index "${libtorrent_rasterbar_deb_storage}" "libtorrent-rasterbar" "${libtorrent_rasterbar_version}" "libtorrent-rasterbar"
   screen -S libtorrent_rasterbar_compile -X quit >/dev/null
+}
+
+################################################################################
+# @description: Function to build libtorrent-rasterbar as a static library into a private
+#               prefix, for the hard-disk qBittorrent build. Nothing is installed
+#               system-wide and no package is made. Logs to ${mflibs_log_location}.
+# @noargs
+# @output: hdd_rasterbar_prefix (the install prefix holding lib/ and include/)
+# @example: qbcompile::compile::libtorrent_rasterbar_static
+# @break
+################################################################################
+qbcompile::compile::libtorrent_rasterbar_static() {
+  local build_root src_dir build_dir triplet jobs rc
+  build_root="${temp_dir:-/opt/qb-compile/builds}"
+  qbcompile::get::hdd_rasterbar_version || exit 1
+  declare -xg hdd_rasterbar_prefix="${build_root}/libtorrent-rasterbar-static-${hdd_rasterbar_version}"
+  src_dir="${build_root}/libtorrent-rasterbar-static-src"
+  build_dir="${src_dir}/build"
+  triplet="$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || echo x86_64-linux-gnu)"
+  mflibs::shell::text::blue "Building libtorrent-rasterbar ${hdd_rasterbar_version} as a static library in ${hdd_rasterbar_prefix}..."
+  cd "${build_root}" || { mflibs::shell::text::red "Failed to enter ${build_root}" && exit 1; }
+  rm -rf "${src_dir}" "${hdd_rasterbar_prefix}"
+  export BOOST_ROOT="/usr"
+  qbcompile::rasterbar::fetch_source "${src_dir}" "${hdd_rasterbar_version}"
+  local -a cmake_args=(
+    -S . -B "${build_dir}"
+    -DCMAKE_BUILD_TYPE=Release
+    -DCMAKE_INSTALL_PREFIX="${hdd_rasterbar_prefix}"
+    -DCMAKE_INSTALL_LIBDIR=lib
+    -DBUILD_SHARED_LIBS=OFF
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+    -Dbuild_tests=OFF
+  )
+  # Boost hints follow the shared-library build above, per distro
+  case "${codename}" in
+  bookworm | jammy)
+    cmake_args+=(-DBoost_NO_BOOST_CMAKE=OFF -DBoost_INCLUDE_DIR=/usr/include -DBoost_LIBRARY_DIRS="/usr/lib/${triplet}"
+      -DCMAKE_CXX_FLAGS="-D_GLIBCXX_USE_CXX11_ABI=1 -O2")
+    ;;
+  trixie)
+    cmake_args+=(-DBoost_NO_BOOST_CMAKE=OFF -DCMAKE_POLICY_CMP0167=NEW -DBoost_INCLUDE_DIR=/usr/include
+      -DBoost_LIBRARY_DIRS="/usr/lib/${triplet}")
+    ;;
+  *)
+    cmake_args+=(-DBoost_NO_BOOST_CMAKE=ON -DBOOST_ROOT=/usr)
+    ;;
+  esac
+  mflibs::shell::text::blue "Configuring libtorrent-rasterbar (static)..."
+  cmake "${cmake_args[@]}" 2>&1 | tee -a "${mflibs_log_location}" >/dev/null
+  [[ ${PIPESTATUS[0]} -eq 0 ]] || { mflibs::shell::text::red "Failed to configure libtorrent-rasterbar." && exit 1; }
+  qbcompile::build::status &
+  status_pid=$!
+  jobs="$(qbcompile::build::jobs)"
+  ((jobs < 1)) && jobs=1
+  cmake --build "${build_dir}" -- -j"${jobs}" 2>&1 | tee -a "${mflibs_log_location}" >/dev/null
+  rc=${PIPESTATUS[0]}
+  wait "${status_pid}"
+  kill "${status_pid}" >/dev/null 2>&1 || true
+  [[ ${rc} -eq 0 ]] || { mflibs::shell::text::red "Failed to compile libtorrent-rasterbar." && exit 1; }
+  cmake --install "${build_dir}" 2>&1 | tee -a "${mflibs_log_location}" >/dev/null
+  [[ ${PIPESTATUS[0]} -eq 0 ]] || { mflibs::shell::text::red "Failed to install libtorrent-rasterbar into ${hdd_rasterbar_prefix}." && exit 1; }
+  # A static library only: a stray shared one would be linked in preference by the next build
+  if [[ ! -s "${hdd_rasterbar_prefix}/lib/libtorrent-rasterbar.a" ]] || compgen -G "${hdd_rasterbar_prefix}/lib/libtorrent-rasterbar.so*" >/dev/null; then
+    mflibs::shell::text::red "Expected only libtorrent-rasterbar.a under ${hdd_rasterbar_prefix}/lib"
+    find "${hdd_rasterbar_prefix}" -maxdepth 3 -name 'libtorrent*' -printf '  - %P\n' 2>/dev/null | sort || true
+    exit 1
+  fi
+  mflibs::shell::text::green "libtorrent-rasterbar ${hdd_rasterbar_version} static library ready in ${hdd_rasterbar_prefix}"
+  cd "${build_root}" || { mflibs::shell::text::red "Failed to enter ${build_root}" && exit 1; }
 }

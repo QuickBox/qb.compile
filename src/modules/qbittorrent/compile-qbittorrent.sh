@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: compile-qbittorrent
-# @version: 1.0.6
+# @version: 1.0.7
 # @project_name: qb-compile
 # @description: Compilation script for qbittorrent-nox for qb-compile
 #
@@ -22,6 +22,55 @@
 ################################################################################
 # shellcheck disable=SC1090,SC2154
 ################################################################################
+
+################################################################################
+# @description: Install the packaged Qt6 when it differs from the installed one
+# @noargs
+# @example: qbcompile::qbittorrent::qt_lockstep
+# @notes: The binary bakes a runpath to the Qt it links, and the manifest's top qt6
+#         row is what installs alongside it. So the INSTALLED libqt6essentials-dev
+#         must be the PACKAGED one (same version) before configuring. Gating on
+#         "installed at all" left an older Qt from a prior round in place and linked
+#         the client against it.
+# @break
+################################################################################
+qbcompile::qbittorrent::qt_lockstep() {
+  local qt6_deb_storage qt6_packaged_deb qt6_packaged_version qt6_installed_version
+  qt6_deb_storage="${deb_storage}/${codename}/binary-amd64/qt6"
+  qt6_packaged_deb="$(find "${qt6_deb_storage}" -maxdepth 1 -type f -name 'libqt6essentials-dev*.deb' 2>/dev/null | sort -V | tail -n 1)"
+  if [[ -f "${qt6_packaged_deb}" ]]; then
+    qt6_packaged_version="$(dpkg-deb -f "${qt6_packaged_deb}" Version 2>/dev/null)"
+    qt6_installed_version="$(dpkg-query -W -f='${Version}' libqt6essentials-dev 2>/dev/null || true)"
+    if [[ -n "${qt6_packaged_version}" && "${qt6_packaged_version}" != "${qt6_installed_version}" ]]; then
+      mflibs::shell::text::blue "Installing packaged qt6 ${qt6_packaged_version} (installed: ${qt6_installed_version:-none}) for the qBittorrent build..."
+      qbcompile::verify::deb "${qt6_packaged_deb}"
+      dpkg -i --force-overwrite "${qt6_packaged_deb}" || { mflibs::shell::text::red "Failed to install qt6." && exit 1; }
+      sudo ldconfig
+    fi
+  fi
+}
+
+################################################################################
+# @description: Find the Qt6 CMake config and export it as DQt6_DIR
+# @noargs
+# @example: qbcompile::qbittorrent::qt_config
+# @break
+################################################################################
+qbcompile::qbittorrent::qt_config() {
+  local qt6_config
+  # Always prioritize /usr/local first (for custom-compiled Qt6), then fall back to /usr (system Qt6)
+  qt6_config=$(find /usr/local -name Qt6Config.cmake 2>/dev/null | head -n 1)
+  if [[ -z "${qt6_config}" ]]; then
+    qt6_config=$(find /usr -name Qt6Config.cmake 2>/dev/null | head -n 1)
+  fi
+  # Validate that Qt6Config.cmake was found
+  if [[ -z "${qt6_config}" ]]; then
+    mflibs::shell::text::red "Qt6Config.cmake not found. Please compile Qt6 first using: ${script_name} --qt6"
+    exit 1
+  fi
+  mflibs::shell::text::blue "Using Qt6 from: ${qt6_config%/*}"
+  export DQt6_DIR="${qt6_config%/*}"
+}
 
 ################################################################################
 # @description: Function to compile qbittorrent-nox
@@ -90,38 +139,9 @@ qbcompile::compile::qbittorrent() {
   # Download qBittorrent tarball
   qbcompile::download::qbittorrent_tarball
   declare -xg qbittorrent_deb_file="${qbittorrent_deb_storage}/qbittorrent-nox_${qbittorrent_version}-${libtorrent_rasterbar_build_version}-1build1_amd64.deb"
-  # Qt lockstep: the binary bakes a runpath to the Qt it links, and the manifest's top
-  # qt6 row is what installs alongside it. So the INSTALLED libqt6essentials-dev must be
-  # the PACKAGED one (same version) before configuring. Gating on "installed at all"
-  # left an older Qt from a prior round in place and linked the client against it.
-  local qt6_deb_storage qt6_packaged_deb qt6_packaged_version qt6_installed_version
-  qt6_deb_storage="${deb_storage}/${codename}/binary-amd64/qt6"
-  qt6_packaged_deb="$(find "${qt6_deb_storage}" -maxdepth 1 -type f -name 'libqt6essentials-dev*.deb' 2>/dev/null | sort -V | tail -n 1)"
-  if [[ -f "${qt6_packaged_deb}" ]]; then
-    qt6_packaged_version="$(dpkg-deb -f "${qt6_packaged_deb}" Version 2>/dev/null)"
-    qt6_installed_version="$(dpkg-query -W -f='${Version}' libqt6essentials-dev 2>/dev/null || true)"
-    if [[ -n "${qt6_packaged_version}" && "${qt6_packaged_version}" != "${qt6_installed_version}" ]]; then
-      mflibs::shell::text::blue "Installing packaged qt6 ${qt6_packaged_version} (installed: ${qt6_installed_version:-none}) for the qBittorrent build..."
-      qbcompile::verify::deb "${qt6_packaged_deb}"
-      dpkg -i --force-overwrite "${qt6_packaged_deb}" || { mflibs::shell::text::red "Failed to install qt6." && exit 1; }
-      sudo ldconfig
-    fi
-  fi
+  qbcompile::qbittorrent::qt_lockstep
   declare -xgi skip_compilation_processes=0
-  # Find and set Qt6 Config path
-  local qt6_config
-  # Always prioritize /usr/local first (for custom-compiled Qt6), then fall back to /usr (system Qt6)
-  qt6_config=$(find /usr/local -name Qt6Config.cmake 2>/dev/null | head -n 1)
-  if [[ -z "${qt6_config}" ]]; then
-    qt6_config=$(find /usr -name Qt6Config.cmake 2>/dev/null | head -n 1)
-  fi
-  # Validate that Qt6Config.cmake was found
-  if [[ -z "${qt6_config}" ]]; then
-    mflibs::shell::text::red "Qt6Config.cmake not found. Please compile Qt6 first using: ${script_name} --qt6"
-    exit 1
-  fi
-  mflibs::shell::text::blue "Using Qt6 from: ${qt6_config%/*}"
-  export DQt6_DIR="${qt6_config%/*}"
+  qbcompile::qbittorrent::qt_config
   # Begin CMake configuration
   mflibs::shell::text::blue "Configuring qBittorrent build..."
   if [[ "${codename}" == "bullseye" ]]; then
@@ -252,4 +272,87 @@ EOF
   cd "${temp_dir:-/opt/qb-compile/builds}" || { mflibs::shell::text::red "Failed to return to the temp directory." && exit 1; }
   # Close the screen session
   screen -S qbittorrent_compile -X quit >/dev/null
+}
+
+################################################################################
+# @description: Function to compile qbittorrent-nox with libtorrent-rasterbar linked in
+#               statically (for hard-disk servers). The library is built into a private
+#               prefix and is never installed; the binary needs no libtorrent-rasterbar
+#               package. Output: static-binary/qbittorrent/
+#               qbittorrent-nox-hdd.<qbittorrent>_lt<rasterbar>.<arch>
+# @noargs
+# @example: qbcompile::compile::qbittorrent_hdd
+# @break
+################################################################################
+qbcompile::compile::qbittorrent_hdd() {
+  declare -xg deb_storage="/opt/qb-compile/packaged"
+  declare -xg mflibs_log_location="/opt/qb-compile/logs/qbittorrent-hdd_compile.log"
+  local build_root="${temp_dir:-/opt/qb-compile/builds}" work_dir architecture hdd_binary hdd_dir jobs rc needed
+  if [[ "${codename}" == "bullseye" ]]; then
+    mflibs::shell::text::red "--qbittorrent-hdd is not supported on bullseye." && exit 1
+  fi
+  [[ -f "${mflibs_log_location}" ]] && mv -f "${mflibs_log_location}" "${mflibs_log_location}.001"
+  : >"${mflibs_log_location}"
+  mflibs::shell::text::blue "Initiating qBittorrent hard-disk build (log: ${mflibs_log_location})..."
+  qbcompile::get::hdd_rasterbar_version || exit 1
+  qbcompile::get::qbittorrent_version || { mflibs::shell::text::red "Failed to get the latest stable qBittorrent version." && exit 1; }
+  architecture="$(dpkg --print-architecture)" || { mflibs::shell::text::red "Failed to determine system architecture." && exit 1; }
+  hdd_dir="${deb_storage}/${codename}/static-binary/qbittorrent"
+  hdd_binary="${hdd_dir}/qbittorrent-nox-hdd.${qbittorrent_version}_lt${hdd_rasterbar_version}.${architecture}"
+  mkdir -p "${hdd_dir}"
+  qbcompile::check_existing_deb_or_binary "${hdd_binary}" || return 0
+  qbcompile::qbittorrent::qt_lockstep
+  declare -xgi skip_compilation_processes=0
+  qbcompile::qbittorrent::qt_config
+  # libtorrent-rasterbar as a static library in a private prefix
+  qbcompile::compile::libtorrent_rasterbar_static
+  # qBittorrent in its own directory so a --qbittorrent build in the same run is untouched
+  work_dir="${build_root}/qbittorrent-hdd"
+  cd "${build_root}" || { mflibs::shell::text::red "Failed to enter ${build_root}" && exit 1; }
+  rm -rf "${work_dir}"
+  mkdir -p "${work_dir}"
+  cd "${work_dir}" || { mflibs::shell::text::red "Failed to enter ${work_dir}" && exit 1; }
+  qbcompile::download::qbittorrent_tarball
+  mflibs::shell::text::blue "Configuring qBittorrent against the private libtorrent-rasterbar ${hdd_rasterbar_version}..."
+  # The shared runtime must not leak in: the prefix comes first and the system
+  # libtorrent-rasterbar config (a different version) is never put on the path.
+  env -u LDFLAGS -u CXXFLAGS -u LD_LIBRARY_PATH \
+    PKG_CONFIG_PATH="${hdd_rasterbar_prefix}/lib/pkgconfig" \
+    cmake -B build -DCMAKE_BUILD_TYPE=Release \
+    -DGUI=OFF \
+    -DQt6_DIR="${DQt6_DIR}" \
+    -DCMAKE_PREFIX_PATH="${hdd_rasterbar_prefix}:${DQt6_DIR}" \
+    -DLibtorrentRasterbar_DIR="${hdd_rasterbar_prefix}/lib/cmake/LibtorrentRasterbar" \
+    -DCMAKE_CXX_FLAGS="-D_GLIBCXX_USE_CXX11_ABI=1" \
+    2>&1 | tee -a "${mflibs_log_location}" >/dev/null
+  [[ ${PIPESTATUS[0]} -eq 0 ]] || { mflibs::shell::text::red "Failed to configure qBittorrent with cmake." && exit 1; }
+  mflibs::shell::text::blue "Building qbittorrent-nox version ${qbittorrent_version}..."
+  qbcompile::build::status &
+  status_pid=$!
+  jobs="$(qbcompile::build::jobs)"
+  ((jobs < 1)) && jobs=1
+  # Build only: never --target install, which would put the binary in /usr/bin
+  cmake --build build --parallel "${jobs}" 2>&1 | tee -a "${mflibs_log_location}" >/dev/null
+  rc=${PIPESTATUS[0]}
+  wait "${status_pid}"
+  kill "${status_pid}" >/dev/null 2>&1 || true
+  [[ ${rc} -eq 0 ]] || { mflibs::shell::text::red "Failed to compile qBittorrent." && exit 1; }
+  [[ -s build/qbittorrent-nox ]] || { mflibs::shell::text::red "qBittorrent build produced no qbittorrent-nox binary." && exit 1; }
+  # The point of this build: no libtorrent-rasterbar runtime dependency, the pinned version inside
+  needed="$(objdump -p build/qbittorrent-nox 2>/dev/null | grep NEEDED || true)"
+  if grep -q 'libtorrent-rasterbar' <<<"${needed}"; then
+    mflibs::shell::text::red "The binary still needs the shared libtorrent-rasterbar; refusing to publish it."
+    exit 1
+  fi
+  if ! grep -aqF "${hdd_rasterbar_version}" build/qbittorrent-nox; then
+    mflibs::shell::text::red "libtorrent-rasterbar ${hdd_rasterbar_version} not found inside the binary; refusing to publish it."
+    exit 1
+  fi
+  # Write beside the target and rename, so a reader never sees a partial file
+  if ! { cp -f build/qbittorrent-nox "${hdd_binary}.part" && chmod 0755 "${hdd_binary}.part" && mv -f "${hdd_binary}.part" "${hdd_binary}"; }; then
+    mflibs::shell::text::red "Failed to store ${hdd_binary}." && exit 1
+  fi
+  mflibs::shell::text::green "Binary stored as $(basename "${hdd_binary}")"
+  mflibs::shell::text::green "MD5 checksum: $(md5sum "${hdd_binary}" | awk '{ print $1 }')"
+  cd "${build_root}" || { mflibs::shell::text::red "Failed to return to the temp directory." && exit 1; }
 }

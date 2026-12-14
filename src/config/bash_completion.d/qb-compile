@@ -25,6 +25,8 @@ _qbcompile_autocomplete() {
 		"--python3-libtorrent"
 		"--python-version"
 		"--qbittorrent"
+		"--qbittorrent-hdd"
+		"--hdd-rasterbar-version"
 		"--qt6"
 		"--rtorrent"
 		"--rtorrent-version"

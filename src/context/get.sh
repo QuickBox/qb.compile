@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: get
-# @version: 1.0.17
+# @version: 1.0.18
 # @project_name: qb-compile
 # @description: Get context for qb-compile script
 #
@@ -238,6 +238,25 @@ qbcompile::get::libtorrent_rasterbar_version() {
   declare -xg libtorrent_rasterbar_version
   libtorrent_rasterbar_version="2.0.16"
   mflibs::shell::text::cyan "Using pinned stable libtorrent-rasterbar version: ${libtorrent_rasterbar_version}"
+}
+
+################################################################################
+# @description: Function to get the libtorrent-rasterbar version linked into the
+#               qBittorrent hard-disk build (--qbittorrent-hdd)
+# @noargs
+# @output: hdd_rasterbar_version (defaults to 1.2.20; --hdd-rasterbar-version overrides)
+# @example: qbcompile::get::hdd_rasterbar_version
+# @break
+################################################################################
+qbcompile::get::hdd_rasterbar_version() {
+  declare -xg hdd_rasterbar_version
+  hdd_rasterbar_version="${custom_hdd_rasterbar_version:-1.2.20}"
+  # The value names a git tag, a directory and the artifact filename: digits and dots only.
+  if [[ ! ${hdd_rasterbar_version} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    mflibs::shell::text::red "Invalid --hdd-rasterbar-version: ${hdd_rasterbar_version}"
+    return 1
+  fi
+  mflibs::shell::text::cyan "Using libtorrent-rasterbar ${hdd_rasterbar_version} for the hard-disk qBittorrent build"
 }
 
 ################################################################################

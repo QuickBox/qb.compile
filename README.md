@@ -84,6 +84,8 @@ Compilation options:
 | `--python-version <version>` | Prefer this Python version (legacy option) |
 | `--python3-libtorrent` | Compile the Python 3 libtorrent bindings |
 | `--qbittorrent` | Compile qBittorrent-nox (also builds libtorrent-rasterbar) |
+| `--qbittorrent-hdd` | Compile qBittorrent-nox with libtorrent-rasterbar linked in statically, for servers whose disk is the limit. Writes `qbittorrent-nox-hdd.<qbittorrent>_lt<rasterbar>.amd64` and installs nothing system-wide |
+| `--hdd-rasterbar-version <version>` | libtorrent-rasterbar version for `--qbittorrent-hdd` (default 1.2.20) |
 | `--qt6` | Compile Qt6 (needed by qBittorrent 5.0.0 and newer on Debian 11, which has no Qt6 package) |
 | `--rtorrent` | Compile rTorrent (also builds xmlrpc-c and libtorrent) |
 | `--rtorrent-version <version>` | Use this rTorrent version instead of the latest |

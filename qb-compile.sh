@@ -2,7 +2,7 @@
 ################################################################################
 # <START METADATA>
 # @file_name: qb-compile
-# @version: 1.2.720
+# @version: 1.2.721
 # @project_name: qb-compile
 # @brief: This script compiles qbittorrent-nox, Qt6, libtorrent-rasterbar, libtorrent,
 # rtorrent, transmission, Python, and deluge from source based on user-defined options.
@@ -21,6 +21,8 @@
 #  --python                  : Compile Python 3.11.5 & 3.13.5 and create .deb packages (skips native OS versions)
 #  --python3-libtorrent      : Compile Python3 libtorrent bindings
 #  --qbittorrent             : Compile qBittorrent (requires libtorrent. flags libtorrent-rasterbar automatically)
+#  --qbittorrent-hdd         : Compile qBittorrent with libtorrent linked in statically (for hard-disk servers)
+#  --hdd-rasterbar-version   : Specify the libtorrent-rasterbar version for --qbittorrent-hdd (default 1.2.20)
 #  --qt6                     : Compile Qt6 libraries (required for qBittorrent 5.0.0+)
 #  --rtorrent                : Compile rTorrent (requires libtorrent)
 #  --rtorrent-version        : Specify a custom rTorrent version (e.g., 0.9.8) instead of latest
@@ -173,6 +175,8 @@ qbcompile::parse_arguments() {
   declare -xg custom_rtorrent_version=""         # custom version for rtorrent
   declare -xg custom_libtorrent_version=""       # custom version for libtorrent
   declare -xg custom_libtorrent_rasterbar_version="" # custom version for libtorrent-rasterbar
+  declare -xg compile_qbittorrent_hdd=false      # flag for the statically linked hard-disk qbittorrent build
+  declare -xg custom_hdd_rasterbar_version=""    # custom libtorrent-rasterbar version for that build
   # Parse command-line arguments
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -217,6 +221,15 @@ qbcompile::parse_arguments() {
       compile_libtorrent_rasterbar=true # libtorrent-rasterbar is a requirement for qbittorrent
       #compile_qt6=true
       compile_qbittorrent=true
+      shift
+      ;;
+    --qbittorrent-hdd)
+      compile_qbittorrent_hdd=true # libtorrent is built into a private prefix, never installed
+      shift
+      ;;
+    --hdd-rasterbar-version)
+      shift
+      custom_hdd_rasterbar_version="$1"
       shift
       ;;
     --qt6)
@@ -386,6 +399,7 @@ qbcompile::main() {
   [[ ${compile_rtorrent} == true ]] && qbcompile::compile::rtorrent
   [[ ${compile_qt6} == true ]] && qbcompile::compile::qt6
   [[ ${compile_qbittorrent} == true ]] && qbcompile::compile::qbittorrent
+  [[ ${compile_qbittorrent_hdd} == true ]] && qbcompile::compile::qbittorrent_hdd
   [[ ${compile_transmission} == true ]] && qbcompile::compile::transmission
   [[ ${compile_deluge} == true ]] && qbcompile::compile::deluge
   [[ ${compile_intel_media_drivers} == true ]] && qbcompile::compile::intel_media_drivers

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: essentials
-# @version: 1.0.13
+# @version: 1.0.14
 # @project_name: qb-compile
 # @description: Essential functions for qb-compile
 #
@@ -187,7 +187,7 @@ qbcompile::install::dependencies() {
   ninja-build patchelf pkg-config libgl1-mesa-dev libxkbcommon-x11-dev \
   libx11-xcb-dev libssl-dev zlib1g-dev jq curl dpkg-dev debhelper fakeroot screen unzip" || fix_broken_install
   # Install additional dependencies for Qt-based applications (qBittorrent 5.0.0+)
-  if [[ ${compile_qbittorrent} == true ]]; then
+  if [[ ${compile_qbittorrent} == true || ${compile_qbittorrent_hdd:-false} == true ]]; then
     # On Debian 11 (bullseye), Qt6 is not available in repos; use custom-compiled version at /usr/local/Qt-*
     if [[ ${codename} != "bullseye" ]]; then
       mflibs::log "apt-get install -y clang qt6-base-dev qt6-tools-dev qt6-l10n-tools qt6-base-dev-tools libqt6svg6-dev" || fix_broken_install
