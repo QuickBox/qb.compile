@@ -2,7 +2,7 @@
 ################################################################################
 # <START METADATA>
 # @file_name: qb-compile
-# @version: 1.2.721
+# @version: 1.2.722
 # @project_name: qb-compile
 # @brief: This script compiles qbittorrent-nox, Qt6, libtorrent-rasterbar, libtorrent,
 # rtorrent, transmission, Python, and deluge from source based on user-defined options.
@@ -53,7 +53,7 @@
 # - To install:
 # ```bash
 # sudo mkdir -p /opt/qb-compile
-# sudo git clone https://github.com/QuickBox/qb-compile.git /opt/qb-compile
+# sudo git clone https://github.com/QuickBox/qb.compile.git /opt/qb-compile
 # sudo chmod +x /opt/qb-compile/qb-compile.sh
 # sudo /opt/qb-compile/qb-compile.sh --help
 # ```

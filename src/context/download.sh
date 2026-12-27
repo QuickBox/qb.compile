@@ -29,7 +29,7 @@
 # @arg $1: repository (owner/name)
 # @arg $2: branch or tag
 # @arg $3: destination directory
-# @example: qbcompile::download::github_archive QuickBox/qb-compile main /tmp/qbcompile
+# @example: qbcompile::download::github_archive QuickBox/qb.compile main /tmp/qbcompile
 # @break
 ################################################################################
 qbcompile::download::github_archive() {
@@ -59,7 +59,7 @@ qbcompile::download::qb-compile() {
   mflibs::shell::text::blue "Downloading the latest qb-compile project..."
   local tmp_dir
   tmp_dir=$(mktemp -d -t qbcompile-XXXX)
-  qbcompile::download::github_archive "${QBCOMPILE_REPO:-QuickBox/qb-compile}" "${QBCOMPILE_REF:-main}" "${tmp_dir}/qb-compile" || { mflibs::shell::text::red "Failed to download qb-compile archive." && exit 1; }
+  qbcompile::download::github_archive "${QBCOMPILE_REPO:-QuickBox/qb.compile}" "${QBCOMPILE_REF:-main}" "${tmp_dir}/qb-compile" || { mflibs::shell::text::red "Failed to download qb-compile archive." && exit 1; }
   # Properly rsync the unpacked project to /opt/qb-compile
   mflibs::shell::text::blue "Deploying qb-compile to /opt/qb-compile..."
   # Install rsync if not present

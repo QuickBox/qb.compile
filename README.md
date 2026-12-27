@@ -50,7 +50,7 @@ qb-compile also needs [`mflibs`](https://github.com/QuickBox/mflibs), the Bash h
 Download the deploy script, read it, then run it as root:
 
 ```bash
-curl -fsSL -o /tmp/qb-compile-deploy.sh https://raw.githubusercontent.com/QuickBox/qb-compile/main/deploy.sh
+curl -fsSL -o /tmp/qb-compile-deploy.sh https://raw.githubusercontent.com/QuickBox/qb.compile/main/deploy.sh
 less /tmp/qb-compile-deploy.sh
 sudo bash /tmp/qb-compile-deploy.sh
 ```
@@ -167,13 +167,13 @@ Maintainers build merged changes on a clean machine of each distro and publish t
 
 ## Network access
 
-`deploy.sh`, `--update` and `--version` download qb-compile (and `deploy.sh` also downloads mflibs) straight from GitHub as branch archives, for example `https://github.com/QuickBox/qb-compile/archive/main.zip`. No account, token or key is needed. `--version` reads the version from `qb-compile.sh` on the same branch.
+`deploy.sh`, `--update` and `--version` download qb-compile (and `deploy.sh` also downloads mflibs) straight from GitHub as branch archives, for example `https://github.com/QuickBox/qb.compile/archive/main.zip`. No account, token or key is needed. `--version` reads the version from `qb-compile.sh` on the same branch.
 
 To use a fork, a different branch or a tag, set these variables (as root, for example `sudo QBCOMPILE_REPO=you/qb-compile QBCOMPILE_REF=my-branch qb-compile --update`):
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
-| `QBCOMPILE_REPO` | `QuickBox/qb-compile` | GitHub repository (`owner/name`) used by `deploy.sh`, `--update` and `--version` |
+| `QBCOMPILE_REPO` | `QuickBox/qb.compile` | GitHub repository (`owner/name`) used by `deploy.sh`, `--update` and `--version` |
 | `QBCOMPILE_REF` | `main` | Branch or tag of that repository |
 | `MFLIBS_REPO` | `QuickBox/mflibs` | GitHub repository for mflibs |
 | `MFLIBS_REF` | `main` | Branch or tag of that repository |

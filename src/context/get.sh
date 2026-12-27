@@ -35,7 +35,7 @@ qbcompile::get::latest_version() {
   mflibs::shell::text::blue "Checking for updates..."
   # Read the version from the main script on GitHub
   local latest_version
-  latest_version=$(curl -fsSL "https://raw.githubusercontent.com/${QBCOMPILE_REPO:-QuickBox/qb-compile}/${QBCOMPILE_REF:-main}/qb-compile.sh" | grep -m 1 -oP '# @version:\s*\K[0-9.]+') || { mflibs::shell::text::red "Failed to extract version from qb-compile script." && exit 1; }
+  latest_version=$(curl -fsSL "https://raw.githubusercontent.com/${QBCOMPILE_REPO:-QuickBox/qb.compile}/${QBCOMPILE_REF:-main}/qb-compile.sh" | grep -m 1 -oP '# @version:\s*\K[0-9.]+') || { mflibs::shell::text::red "Failed to extract version from qb-compile script." && exit 1; }
   # Get the current script version
   script_version=$(grep -m 1 -oP '# @version:\s*\K[0-9.]+' "${script_path}" || { mflibs::shell::text::red "Failed to extract version from qb-compile script." && exit 1; })
   # Check if the latest version is available

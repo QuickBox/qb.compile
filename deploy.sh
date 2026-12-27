@@ -76,7 +76,7 @@ fetch_github_archive() {
 # Source repositories. Override to deploy from a fork or another branch/tag, e.g.
 #   sudo QBCOMPILE_REPO=you/qb-compile QBCOMPILE_REF=my-branch bash deploy.sh
 ################################################################################
-qbcompile_repo="${QBCOMPILE_REPO:-QuickBox/qb-compile}"
+qbcompile_repo="${QBCOMPILE_REPO:-QuickBox/qb.compile}"
 qbcompile_ref="${QBCOMPILE_REF:-main}"
 mflibs_repo="${MFLIBS_REPO:-QuickBox/mflibs}"
 mflibs_ref="${MFLIBS_REF:-main}"
