@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: compile-libvips
-# @version: 1.0.0
+# @version: 1.0.1
 # @project_name: qb-compile
 # @description: Compilation script for libvips and its image decoders
 #
@@ -278,6 +278,21 @@ EOF
 }
 
 ################################################################################
+# @description: Oldest distro release of a component that is good enough. A
+#   component without one is always built here.
+# @arg $1 component name
+# @output: version, or nothing
+# @example: qbcompile::libvips::minimum libde265
+# @break
+################################################################################
+qbcompile::libvips::minimum() {
+  case "$1" in
+  libde265) printf '1.0.16' ;;
+  dav1d) printf '1.0.0' ;;
+  esac
+}
+
+################################################################################
 # @description: Whether a component is built here. libde265 and dav1d are taken
 #   from the distro when its release is new enough.
 # @arg $1 component name
@@ -287,11 +302,8 @@ EOF
 ################################################################################
 qbcompile::libvips::included() {
   local minimum candidate
-  case "$1" in
-  libde265) minimum="1.0.16" ;;
-  dav1d) minimum="1.0.0" ;;
-  *) return 0 ;;
-  esac
+  minimum=$(qbcompile::libvips::minimum "$1")
+  [[ -n ${minimum} ]] || return 0
   candidate=$(apt-cache policy "lib${1#lib}-dev" 2>/dev/null | awk '$1 == "Candidate:" { print $2 }')
   [[ -z ${candidate} || ${candidate} == "(none)" ]] && return 0
   dpkg --compare-versions "${candidate}" lt "${minimum}"
@@ -528,14 +540,16 @@ qbcompile::libvips::verify() {
 ################################################################################
 # @description: Runtime Depends of the whole staging tree. The distro libraries
 #   of every file are gathered onto one scratch library, and the packages that
-#   own them are looked up the same way as for the other modules.
+#   own them are looked up the same way as for the other modules. libde265 gets
+#   its oldest good release, because Debian 13 ships an older one with the same
+#   library name next to its security update.
 # @noargs
 # @output: comma separated package list
 # @example: qbcompile::libvips::depends
 # @break
 ################################################################################
 qbcompile::libvips::depends() {
-  local probe file soname
+  local probe file soname packages bounded
   local -a args=()
   local -A direct=()
   probe="${temp_dir:-/opt/qb-compile/builds}/libvips_depends.so"
@@ -548,8 +562,13 @@ qbcompile::libvips::depends() {
     [[ -e "${libvips_stage}/lib/${soname}" || -n ${direct[${soname}]:-} ]] || args+=(--add-needed "${soname}")
   done < <(while read -r file; do qbcompile::libvips::needed "${file}"; done < <(qbcompile::libvips::elf_files) | sort -u)
   patchelf "${args[@]}" "${probe}" || return 1
-  qbcompile::libcurl::depends "${probe}"
+  packages=$(qbcompile::libcurl::depends "${probe}") || {
+    printf '%s\n' "${packages}"
+    return 1
+  }
   rm -f "${probe}"
+  bounded="libde265-0 (>= $(qbcompile::libvips::minimum libde265))"
+  printf '%s\n' "${packages/libde265-0/${bounded}}"
 }
 
 ################################################################################

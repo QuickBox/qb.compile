@@ -2,7 +2,7 @@
 ################################################################################
 # <START METADATA>
 # @file_name: qb-compile
-# @version: 1.2.723
+# @version: 1.2.724
 # @project_name: qb-compile
 # @brief: This script compiles qbittorrent-nox, Qt6, libtorrent-rasterbar, libtorrent,
 # rtorrent, transmission, Python, and deluge from source based on user-defined options.
