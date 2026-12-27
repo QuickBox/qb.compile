@@ -24,6 +24,7 @@ The codename is read from `/etc/os-release`. Each module carries its own per-cod
 | Qt6 | `--qt6` | `.deb` (qtbase, qttools, qt5compat, qtsvg, qttranslations) |
 | libtorrent-rasterbar | `--libtorrent-rasterbar` | `.deb` |
 | Python 3 libtorrent bindings | `--python3-libtorrent` | `.deb` |
+| libvips with its image decoders | `--libvips` | `quickbox-libvips` `.deb`, kept in a private prefix |
 | libtorrent (rakshasa) | `--libtorrent` | `.deb` |
 | xmlrpc-c | `--xmlrpc-c` | `.deb` |
 | rTorrent | `--rtorrent` | `.deb` (builds xmlrpc-c and libtorrent first) |
@@ -79,6 +80,7 @@ Compilation options:
 | `--libtorrent` | Compile libtorrent (rakshasa), for rTorrent |
 | `--libtorrent-version <version>` | Use this libtorrent version instead of the latest |
 | `--libtorrent-rasterbar` | Compile libtorrent-rasterbar |
+| `--libvips` | Compile libvips and the image decoders Immich needs, packaged in `/usr/lib/quickbox/libvips` |
 | `--rasterbar-version <version>` | Use this libtorrent-rasterbar version instead of the pinned default (currently 2.0.16) |
 | `--python` | Compile Python 3.11.5 and 3.13.5 (skips versions native to the distro) |
 | `--python-version <version>` | Prefer this Python version (legacy option) |
@@ -125,6 +127,20 @@ The newest upstream tag is not always one you can link against.
   ```
 
 - libtorrent 0.16 runs libcurl on its network thread, and the libcurl that Ubuntu 22.04 (7.81.0) and Ubuntu 24.04 (8.5.0) ship makes it abort. On those two releases the 0.16 build links a private static libcurl into `libtorrent.so`, from a signature-verified curl.se release pinned in `qbcompile::get::libcurl_version`. Its symbols stay private, the system `libcurl4` package is left alone, and the libtorrent and rTorrent packages of that pair move to a new build revision together. A new pin raises `libcurl_generation` there, which moves both packages to a new revision again.
+
+### libvips
+
+`--libvips` builds one package, `quickbox-libvips`, for software that needs a newer libvips than the distro ships. libvips is built together with jpegli, libheif, libjxl, libultrahdr, LibRaw and ImageMagick (for BMP and PSD), and with libde265 and dav1d where the distro's are older than 1.0.16 and 1.0.0. Each source is a commit pinned in `qbcompile::get::libvips_version`; raise `libvips_build_rev` there when a component changes and libvips does not.
+
+Everything is installed in `/usr/lib/quickbox/libvips`, and its libraries find each other there. The distro's own libvips and codec packages are not replaced. To build against it:
+
+```bash
+export PKG_CONFIG_PATH=/usr/lib/quickbox/libvips/lib/pkgconfig
+export LD_RUN_PATH=/usr/lib/quickbox/libvips/lib
+pkg-config --modversion vips
+```
+
+The flags from `pkg-config --libs` already carry the library path. `LD_RUN_PATH` covers build systems that read only the `-L` part. Building against it also needs `libglib2.0-dev`.
 
 ### Build parallelism
 

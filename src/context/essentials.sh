@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: essentials
-# @version: 1.0.14
+# @version: 1.0.15
 # @project_name: qb-compile
 # @description: Essential functions for qb-compile
 #
@@ -226,6 +226,22 @@ qbcompile::install::dependencies() {
   # Install additional dependencies for rTorrent
   if [[ ${compile_rtorrent} == true ]]; then
     mflibs::log "apt-get install -y libsigc++-2.0-dev libxml2-dev libncurses-dev" || fix_broken_install
+  fi
+  # Install additional dependencies for libvips and its image decoders
+  if [[ ${compile_libvips} == true ]]; then
+    mflibs::log "apt-get install -y meson autoconf automake libtool \
+    libglib2.0-dev libexpat1-dev libexif-dev liblcms2-dev libbrotli-dev zlib1g-dev \
+    libpng-dev libtiff-dev libwebp-dev libopenjp2-7-dev librsvg2-dev \
+    libaom-dev" || fix_broken_install
+    # Distro releases that are too old are built together with libvips instead
+    if ! qbcompile::libvips::included libde265; then
+      mflibs::log "apt-get install -y libde265-dev" || fix_broken_install
+    fi
+    if qbcompile::libvips::included dav1d; then
+      mflibs::log "apt-get install -y nasm" || fix_broken_install
+    else
+      mflibs::log "apt-get install -y libdav1d-dev" || fix_broken_install
+    fi
   fi
   # Continue attempting to fix broken dependencies until resolved
   if dpkg --audit | grep -q "unmet dependencies"; then

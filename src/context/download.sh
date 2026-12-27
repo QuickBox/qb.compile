@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: download
-# @version: 1.0.13
+# @version: 1.0.14
 # @project_name: qb-compile
 # @description: Download context for qb-compile script
 #
@@ -112,6 +112,70 @@ qbcompile::download::libcurl_tarball() {
     exit 1
   fi
   mflibs::shell::text::green "Verified curl-${libcurl_version}.tar.xz against the curl release key."
+}
+
+################################################################################
+# @description: Fetch one commit of a GitHub repository, without its history, and
+#   confirm that exact commit is checked out. Submodules are fetched at the
+#   commit the repository records for them.
+# @arg $1: repository (owner/name)
+# @arg $2: full commit id
+# @arg $3: destination directory
+# @arg $@: optional submodule paths
+# @return: 0 on success, 1 otherwise
+# @example: qbcompile::download::pinned_commit libvips/libvips "${commit}" "${dir}"
+# @break
+################################################################################
+qbcompile::download::pinned_commit() {
+  local repo="$1" commit="$2" dest="$3" attempt fetched=false
+  shift 3
+  [[ ${commit} =~ ^[0-9a-f]{40}$ ]] || return 1
+  for attempt in 1 2 3; do
+    rm -rf "${dest}"
+    if git init -q "${dest}" &&
+      git -C "${dest}" remote add origin "https://github.com/${repo}.git" &&
+      timeout 900 git -C "${dest}" fetch -q --depth 1 origin "${commit}" &&
+      git -C "${dest}" checkout -q --detach FETCH_HEAD &&
+      { [[ $# -eq 0 ]] || timeout 900 git -C "${dest}" submodule update --init --depth 1 -- "$@"; }; then
+      fetched=true
+      break
+    fi
+    sleep $((attempt * 5))
+  done
+  [[ ${fetched} == true && $(git -C "${dest}" rev-parse HEAD) == "${commit}" ]]
+}
+
+################################################################################
+# @description: Function to download the source of libvips and every component
+#   built with it, at the pins in qbcompile::get::libvips_version.
+# @noargs
+# @example: qbcompile::download::libvips_sources
+# @break
+################################################################################
+qbcompile::download::libvips_sources() {
+  local entry name repo commit release submodules sum file
+  local -a modules
+  for entry in "${libvips_sources[@]}"; do
+    IFS='|' read -r name repo commit release submodules <<<"${entry}"
+    qbcompile::libvips::included "${name}" || continue
+    read -ra modules <<<"${submodules}"
+    mflibs::shell::text::cyan "  Downloading ${name} ${release}..."
+    qbcompile::download::pinned_commit "${repo}" "${commit}" "${libvips_src}/${name}" "${modules[@]}" >>"${mflibs_log_location}" 2>&1 || {
+      mflibs::shell::text::red "Failed to download ${name} at commit ${commit}."
+      exit 1
+    }
+  done
+  mkdir -p "${libvips_src}/jpegli-patches"
+  for entry in "${libvips_patches[@]}"; do
+    IFS='|' read -r name sum <<<"${entry}"
+    file="${libvips_src}/jpegli-patches/${name}"
+    if ! curl -fsSL --retry 3 --max-time 60 -o "${file}" "${libvips_patch_url}/${name}" ||
+      ! sha256sum --status -c - <<<"${sum}  ${file}"; then
+      mflibs::shell::text::red "Failed to download ${name}, or its checksum does not match."
+      exit 1
+    fi
+  done
+  mflibs::shell::text::green "Downloaded the libvips sources."
 }
 
 ################################################################################

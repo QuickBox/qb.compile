@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: get
-# @version: 1.0.18
+# @version: 1.0.19
 # @project_name: qb-compile
 # @description: Get context for qb-compile script
 #
@@ -334,6 +334,43 @@ qbcompile::get::qt_latest_release() {
     wget "${download_url}" -O "${temp_dir:-/opt/qb-compile/builds}/qt-everywhere-src-${qt_latest_version}.tar.xz" 2>&1 | sudo tee -a "${mflibs_log_location}" >/dev/null
     [[ ${PIPESTATUS[0]} -eq 0 ]] || { mflibs::shell::text::red "Failed to download Qt source." && exit 1; }
   fi
+}
+
+################################################################################
+# @description: Function to get the libvips version and the exact source of every
+#   component built with it. The set is pinned, so a change is a reviewed edit
+#   here. Raise libvips_build_rev when a component changes and libvips does not.
+# @noargs
+# @output: libvips version, package build revision, component sources
+# @example: qbcompile::get::libvips_version
+# @break
+# shellcheck disable=SC2034
+################################################################################
+qbcompile::get::libvips_version() {
+  declare -xg libvips_version="8.19.0" libvips_build_rev="1build1"
+  # name | repository | commit | release | submodules the build needs
+  declare -ag libvips_sources=(
+    "highway|google/highway|457c891775a7397bdb0376bb1031e6e027af1c48|1.2.0|"
+    "libde265|strukturag/libde265|ba62bf4cfb3242f3bf0a45617ff09e35236e4d82|1.1.3|"
+    "dav1d|videolan/dav1d|6c7bee685677fd997a431302be4fea8ea4017606|1.5.5|"
+    "jpegli|google/jpegli|031a0077f5799a6041004267fc12b956c1f52a20|2026-06-01|third_party/libjpeg-turbo"
+    "libjxl|libjxl/libjxl|5a7da83447212fe4900fc29ce97430b881caa67e|0.13.0|third_party/skcms"
+    "libheif|strukturag/libheif|12a259a5882dd99d45ec5fc77e296a3b620d1e2e|1.23.7|"
+    "libultrahdr|google/libultrahdr|e5f5a022fe96fc4dc2ee35c19f733a50df807abe|2.0.2|"
+    "libraw|LibRaw/LibRaw|a9a14b1970d188c25dade81f8326ff00a6e33649|0.22.3-1|"
+    "imagemagick|ImageMagick/ImageMagick|c86de049cefb8dd739e16f0e2fdc1ef8d2006d59|7.1.2-21|"
+    "libvips|libvips/libvips|137905684a6826c2a52430a5e513f87f52c524a6|8.19.0|"
+  )
+  # jpegli fixes for real photos that the pinned commit does not have yet: an
+  # empty Huffman table marker, a damaged color profile, and the marker order.
+  # name | sha256
+  declare -xg libvips_patch_url="https://raw.githubusercontent.com/immich-app/base-images/a4cc864343114699ab0dba5ae62a6072c5cc926a/server/sources/jpegli-patches"
+  declare -ag libvips_patches=(
+    "jpegli-empty-dht-marker.patch|c7466c180896f61af82a15ff4c93ed53dec583f0b519f64538e6fb8b3533f007"
+    "jpegli-icc-warning.patch|d5b5187fddfc7c609c44adec70bfa90a1e1e78ff6002709773ac73c329933b9e"
+    "jpegli-marker-list-order.patch|ea223659b1a324979a0f43e313e4ea35695f41915ccfc88ef9c787ef5f28fcd1"
+  )
+  mflibs::shell::text::cyan "Using libvips version: ${libvips_version}"
 }
 
 ################################################################################

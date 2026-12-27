@@ -20,6 +20,7 @@ _qbcompile_autocomplete() {
 		"--libtorrent-rasterbar"
 		"--rasterbar-version"
 		"--libtorrent-version"
+		"--libvips"
     "--patch"
 		"--python"
 		"--python3-libtorrent"
