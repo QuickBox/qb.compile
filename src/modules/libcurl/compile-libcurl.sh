@@ -201,6 +201,39 @@ qbcompile::libcurl::verify() {
 }
 
 ################################################################################
+# @description: Library names an ELF file asks the loader for.
+# @arg $1 path to the ELF file
+# @output: one soname per line
+# @example: qbcompile::libcurl::needed "${file}"
+# @break
+################################################################################
+qbcompile::libcurl::needed() {
+  objdump -p "$1" | awk '$1 == "NEEDED" { print $2 }'
+}
+
+################################################################################
+# @description: Installed packages that own the library names read from stdin.
+# @arg $1 name of what needs them, for the error message
+# @output: comma separated package list
+# @example: qbcompile::libcurl::needed "${file}" | qbcompile::libcurl::owners "${file##*/}"
+# @break
+################################################################################
+qbcompile::libcurl::owners() {
+  local multiarch soname pkg
+  local -a pkgs=()
+  multiarch="$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || echo x86_64-linux-gnu)"
+  while read -r soname; do
+    pkg=$(dpkg -S "*/${multiarch}/${soname}" 2>/dev/null | grep -v '^diversion' | head -n 1 | cut -d: -f1)
+    [[ -n ${pkg} ]] || {
+      mflibs::shell::text::red "No installed package provides ${soname} for $1."
+      exit 1
+    }
+    pkgs+=("${pkg}")
+  done
+  printf '%s\n' "${pkgs[@]}" | sort -u | paste -sd, - | sed 's/,/, /g'
+}
+
+################################################################################
 # @description: Runtime Depends for a shared library, read from its NEEDED
 #   entries and resolved to the installed package that owns each one, so the
 #   names match the host release (t64 names on Ubuntu 24.04).
@@ -210,16 +243,5 @@ qbcompile::libcurl::verify() {
 # @break
 ################################################################################
 qbcompile::libcurl::depends() {
-  local libfile="$1" multiarch soname pkg
-  local -a pkgs=()
-  multiarch="$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || echo x86_64-linux-gnu)"
-  while read -r soname; do
-    pkg=$(dpkg -S "*/${multiarch}/${soname}" 2>/dev/null | grep -v '^diversion' | head -n 1 | cut -d: -f1)
-    [[ -n ${pkg} ]] || {
-      mflibs::shell::text::red "No installed package provides ${soname} for ${libfile##*/}."
-      exit 1
-    }
-    pkgs+=("${pkg}")
-  done < <(objdump -p "${libfile}" | awk '$1 == "NEEDED" { print $2 }')
-  printf '%s\n' "${pkgs[@]}" | sort -u | paste -sd, - | sed 's/,/, /g'
+  qbcompile::libcurl::needed "$1" | qbcompile::libcurl::owners "${1##*/}"
 }

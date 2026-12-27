@@ -347,18 +347,18 @@ qbcompile::get::qt_latest_release() {
 # shellcheck disable=SC2034
 ################################################################################
 qbcompile::get::libvips_version() {
-  declare -xg libvips_version="8.19.0" libvips_build_rev="1build1"
+  declare -xg libvips_version="8.19.0" libvips_build_rev="1build2"
   # name | repository | commit | release | submodules the build needs
   declare -ag libvips_sources=(
     "highway|google/highway|457c891775a7397bdb0376bb1031e6e027af1c48|1.2.0|"
     "libde265|strukturag/libde265|ba62bf4cfb3242f3bf0a45617ff09e35236e4d82|1.1.3|"
-    "dav1d|videolan/dav1d|6c7bee685677fd997a431302be4fea8ea4017606|1.5.5|"
+    "dav1d|videolan/dav1d|fea5342874fecce9020b0580073962b1e4999b15|1.6.0|"
     "jpegli|google/jpegli|031a0077f5799a6041004267fc12b956c1f52a20|2026-06-01|third_party/libjpeg-turbo"
     "libjxl|libjxl/libjxl|5a7da83447212fe4900fc29ce97430b881caa67e|0.13.0|third_party/skcms"
     "libheif|strukturag/libheif|12a259a5882dd99d45ec5fc77e296a3b620d1e2e|1.23.7|"
     "libultrahdr|google/libultrahdr|e5f5a022fe96fc4dc2ee35c19f733a50df807abe|2.0.2|"
-    "libraw|LibRaw/LibRaw|a9a14b1970d188c25dade81f8326ff00a6e33649|0.22.3-1|"
-    "imagemagick|ImageMagick/ImageMagick|c86de049cefb8dd739e16f0e2fdc1ef8d2006d59|7.1.2-21|"
+    "libraw|LibRaw/LibRaw|a9a14b1970d188c25dade81f8326ff00a6e33649|0.23.0-dev-20261108|"
+    "imagemagick|ImageMagick/ImageMagick|78c281cbc555634425fc09879061b6529f5201c7|7.1.2-39|"
     "libvips|libvips/libvips|137905684a6826c2a52430a5e513f87f52c524a6|8.19.0|"
   )
   # jpegli fixes for real photos that the pinned commit does not have yet: an

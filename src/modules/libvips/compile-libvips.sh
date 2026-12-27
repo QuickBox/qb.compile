@@ -263,7 +263,7 @@ EOF
     --without-fftw --without-flif --without-fontconfig --without-fpx --without-freetype \
     --without-gslib --without-gvc --without-heic --without-jbig --without-jxl \
     --without-lqr --without-lzma --without-openexr --without-openjp2 --without-pango \
-    --without-raqm --without-raw --without-rsvg --without-tiff --without-uhdr \
+    --without-raqm --without-raw --without-rsvg --without-thorvg --without-tiff --without-uhdr \
     --without-webp --without-wmf --without-xml --without-zip --without-zstd
 
   # Automatic features are off, so a missing library is a configure error and an
@@ -324,17 +324,6 @@ qbcompile::libvips::elf_files() {
 }
 
 ################################################################################
-# @description: Library names an ELF file asks the loader for.
-# @arg $1 path to the ELF file
-# @output: one soname per line
-# @example: qbcompile::libvips::needed "${file}"
-# @break
-################################################################################
-qbcompile::libvips::needed() {
-  objdump -p "$1" | awk '$1 == "NEEDED" { print $2 }'
-}
-
-################################################################################
 # @description: Reduce the staging tree to what a package user needs: the vips
 #   tools, the libvips libraries and headers, and the private libraries they
 #   load. Each file is stripped and then given a path to the private libraries
@@ -355,7 +344,7 @@ qbcompile::libvips::trim() {
     keep["${soname}"]=1
     while read -r name; do
       queue+=("${name}")
-    done < <(qbcompile::libvips::needed "${stage}/lib/${soname}")
+    done < <(qbcompile::libcurl::needed "${stage}/lib/${soname}")
   done
   if [[ -z ${keep["libvips.so.42"]:-} || -z ${keep["libvips-cpp.so.42"]:-} ]]; then
     mflibs::shell::text::red "libvips.so.42 or libvips-cpp.so.42 was not built; refusing to package."
@@ -436,14 +425,17 @@ qbcompile::libvips::configuration() {
 <!ATTLIST policy stealth NMTOKEN #IMPLIED>
 <!ATTLIST policy value CDATA #IMPLIED>
 ]>
-<!-- libvips uses this ImageMagick for BMP and PSD only. No other format, no
-     external program and no file list is allowed. -->
+<!-- libvips uses this ImageMagick for BMP and PSD only. JPEG and PNG can be
+     read, because a BMP file may hold a picture in either format. No other
+     format, no external program and no file list is allowed. The last rule
+     that matches wins. -->
 <policymap>
   <policy domain="delegate" rights="none" pattern="*"/>
   <policy domain="filter" rights="none" pattern="*"/>
   <policy domain="path" rights="none" pattern="@*"/>
   <policy domain="coder" rights="none" pattern="*"/>
-  <policy domain="coder" rights="read|write" pattern="{BMP,BMP2,BMP3,DIB,PSD,PSB,JPEG,PNG}"/>
+  <policy domain="coder" rights="read|write" pattern="{BMP,BMP2,BMP3,DIB,PSD,PSB}"/>
+  <policy domain="coder" rights="read" pattern="{JPEG,PNG}"/>
 </policymap>
 EOF
 
@@ -473,8 +465,9 @@ EOF
 ################################################################################
 # @description: Check the finished staging tree before it is packaged: nothing
 #   lies outside the private prefix, every library resolves and the private
-#   copies are the ones in use, and the staged vips reads HEIC, AVIF, BMP and
-#   PSD and reads and writes JPEG, JXL and WebP.
+#   copies are the ones in use, and the staged vips reads HEIC, BMP and PSD,
+#   reads and writes AVIF, JPEG, JXL and WebP, and refuses ICO, which shows that
+#   the packaged ImageMagick policy is the one in force.
 # @noargs
 # @example: qbcompile::libvips::verify
 # @break
@@ -518,30 +511,38 @@ qbcompile::libvips::verify() {
 
   rm -rf "${check}"
   mkdir -p "${check}"
+  # The build runs in its own shell, so this does not reach another module.
+  MAGICK_CONFIGURE_PATH=$(find "${stage}/etc" -mindepth 1 -maxdepth 1 -type d -name 'ImageMagick-*' | head -n 1)
+  export MAGICK_CONFIGURE_PATH
   qbcompile::libvips::step "Checking HEIC" "${check}" "${vips}" copy "${libvips_src}/libheif/examples/example.heic" heic.jpg
   qbcompile::libvips::step "Checking AVIF" "${check}" "${vips}" copy "${libvips_src}/libheif/examples/example.avif" avif.jpg
   qbcompile::libvips::step "Checking BMP" "${check}" "${vips}" copy "${libvips_src}/libvips/test/test-suite/images/MARBLES.BMP" bmp.jpg
   qbcompile::libvips::step "Writing PSD" "${check}" "${vips}" magicksave avif.jpg out.psd
   qbcompile::libvips::step "Checking PSD" "${check}" "${vips}" copy out.psd psd.jpg
+  qbcompile::libvips::step "Writing AVIF" "${check}" "${vips}" heifsave heic.jpg out.avif --compression av1
+  qbcompile::libvips::step "Checking written AVIF" "${check}" "${vips}" copy out.avif avifout.jpg
   qbcompile::libvips::step "Writing JXL" "${check}" "${vips}" copy avif.jpg out.jxl
   qbcompile::libvips::step "Checking JXL" "${check}" "${vips}" copy out.jxl jxl.jpg
   qbcompile::libvips::step "Writing WebP" "${check}" "${vips}" copy avif.jpg out.webp
   qbcompile::libvips::step "Checking WebP" "${check}" "${vips}" copy out.webp webp.jpg
-  for file in heic avif bmp psd jxl webp; do
+  for file in heic avif avifout bmp psd jxl webp; do
     [[ $("${stage}/bin/vipsheader" -f vips-loader "${check}/${file}.jpg" 2>/dev/null) == "jpegload" ]] || {
       mflibs::shell::text::red "The built vips did not turn ${file} into a JPEG."
       exit 1
     }
   done
+  [[ $("${vips}" magickload "${libvips_src}/libvips/test/test-suite/images/favicon.ico" "${check}/ico.png" 2>&1) == *IsCoderAuthorized* ]] || {
+    mflibs::shell::text::red "The ImageMagick policy did not refuse an ICO file."
+    exit 1
+  }
   rm -rf "${check}"
   mflibs::shell::text::green "libvips ${libvips_version}: private libraries in use, every format check passed."
 }
 
 ################################################################################
-# @description: Runtime Depends of the whole staging tree. The distro libraries
-#   of every file are gathered onto one scratch library, and the packages that
-#   own them are looked up the same way as for the other modules. libde265 gets
-#   its oldest good release, because Debian 13 ships an older one with the same
+# @description: Runtime Depends of the whole staging tree: the packages that own
+#   every library its files need and it does not carry itself. libde265 gets its
+#   oldest good release, because Debian 13 ships an older one with the same
 #   library name next to its security update.
 # @noargs
 # @output: comma separated package list
@@ -549,24 +550,15 @@ qbcompile::libvips::verify() {
 # @break
 ################################################################################
 qbcompile::libvips::depends() {
-  local probe file soname packages bounded
-  local -a args=()
-  local -A direct=()
-  probe="${temp_dir:-/opt/qb-compile/builds}/libvips_depends.so"
-  cp "${libvips_stage}/lib/libvips.so.42" "${probe}"
-  while read -r soname; do
-    direct["${soname}"]=1
-    [[ -e "${libvips_stage}/lib/${soname}" ]] && args+=(--remove-needed "${soname}")
-  done < <(qbcompile::libvips::needed "${probe}")
-  while read -r soname; do
-    [[ -e "${libvips_stage}/lib/${soname}" || -n ${direct[${soname}]:-} ]] || args+=(--add-needed "${soname}")
-  done < <(while read -r file; do qbcompile::libvips::needed "${file}"; done < <(qbcompile::libvips::elf_files) | sort -u)
-  patchelf "${args[@]}" "${probe}" || return 1
-  packages=$(qbcompile::libcurl::depends "${probe}") || {
+  local file soname packages bounded
+  packages=$(
+    while read -r file; do qbcompile::libcurl::needed "${file}"; done < <(qbcompile::libvips::elf_files) | sort -u |
+      while read -r soname; do [[ -e "${libvips_stage}/lib/${soname}" ]] || printf '%s\n' "${soname}"; done |
+      qbcompile::libcurl::owners quickbox-libvips
+  ) || {
     printf '%s\n' "${packages}"
     return 1
   }
-  rm -f "${probe}"
   bounded="libde265-0 (>= $(qbcompile::libvips::minimum libde265))"
   printf '%s\n' "${packages/libde265-0/${bounded}}"
 }
