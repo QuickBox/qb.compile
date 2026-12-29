@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: help
-# @version: 1.0.11
+# @version: 1.0.12
 # @project_name: qb-compile
 # @description: Help configuration file for qb-compile script
 #
@@ -50,6 +50,7 @@ Compilation Options:
   --libtorrent                   : Compile libtorrent (for rTorrent)
   --libtorrent-version [version] : Specify a custom libtorrent version (e.g., 0.13.8) instead of latest
   --libtorrent-rasterbar         : Compile libtorrent-rasterbar (required for qBittorrent)
+  --glibc                        : Compile a private, newer glibc and C++ runtime (for Ubuntu 22.04 and Debian 12)
   --libvips                      : Compile libvips and its image decoders into a private prefix (for Immich)
   --rasterbar-version [version]  : Specify a custom libtorrent-rasterbar version (e.g., 2.0.15) instead of the pinned 2.0.16 default
   --qbittorrent                  : Compile qBittorrent (requires libtorrent-rasterbar & Qt6. flags 'libtorrent-rasterbar' & 'qt6' automatically)
@@ -75,7 +76,7 @@ Notes:
 - If the script finds a previous compilation, it will ask if you want to skip the compilation process for that component.
 - The script is designed to be run in a Debian-based environment. (Debian 11 || 12 || 13, Ubuntu 22.04 || 24.04)
 - The script will output the MD5 checksums of the compiled binaries and packages.
-- The script will create .deb packages for Python, libtorrent-rasterbar, python3-libtorrent, libtorrent, libvips, qbittorrent, Qt6, and transmission.
+- The script will create .deb packages for Python, glibc, libtorrent-rasterbar, python3-libtorrent, libtorrent, libvips, qbittorrent, Qt6, and transmission.
 - The script will place the .deb packages in /opt/qb-compile/packaged/<codename>/.
 - The script will rename the final binary with version details (e.g., qbittorrent-nox.qbit4.3.7_lt1.2.3.amd64).
 - The script will log output to /opt/qb-compile/logs/compilation.log
@@ -108,6 +109,7 @@ Examples:
 - Compile GCC                                          : ${script_name} --gcc
 - Compile libtorrent-rasterbar                         : ${script_name} --libtorrent-rasterbar -tmp '/opt/qb-compile/builds'
 - Compile libtorrent (for rTorrent)                    : ${script_name} --libtorrent --temp_dir '/opt/qb-compile/builds'
+- Compile a private glibc and C++ runtime              : ${script_name} --glibc
 - Compile libvips and its image decoders               : ${script_name} --libvips
 - Compile Python3 libtorrent-rasterbar                 : ${script_name} --python3-libtorrent
 - Compile Python 3.11.5 & 3.13.5                       : ${script_name} --python

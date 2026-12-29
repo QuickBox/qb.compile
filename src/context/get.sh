@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: get
-# @version: 1.0.19
+# @version: 1.0.20
 # @project_name: qb-compile
 # @description: Get context for qb-compile script
 #
@@ -334,6 +334,31 @@ qbcompile::get::qt_latest_release() {
     wget "${download_url}" -O "${temp_dir:-/opt/qb-compile/builds}/qt-everywhere-src-${qt_latest_version}.tar.xz" 2>&1 | sudo tee -a "${mflibs_log_location}" >/dev/null
     [[ ${PIPESTATUS[0]} -eq 0 ]] || { mflibs::shell::text::red "Failed to download Qt source." && exit 1; }
   fi
+}
+
+################################################################################
+# @description: Function to get the glibc release, the state of its release
+#   branch and the GCC release that supplies the C++ runtime. All are pinned, so
+#   a change is a reviewed edit here. The release branch carries the security
+#   fixes: move glibc_branch_commit to its newest commit and raise
+#   glibc_build_rev together. glibc 2.41 is the newest release that GCC 11 and
+#   binutils 2.38 can compile (2.42 needs GCC 12.1 and binutils 2.39).
+# @noargs
+# @output: glibc version, package build revision, source pins
+# @example: qbcompile::get::glibc_version
+# @break
+# shellcheck disable=SC2034
+################################################################################
+qbcompile::get::glibc_version() {
+  declare -xg glibc_version="2.41" glibc_build_rev="1build1"
+  # Commit of the release itself, and the release branch commit to build
+  declare -xg glibc_base_commit="74f59e9271cbb4071671e5a474e7d4f1622b186f"
+  declare -xg glibc_branch_commit="e9c59a2443274c9745ec8fee847601ceba682b8d"
+  declare -xg glibc_gcc_version="15.3.0"
+  # Primary keys of the release managers who signed these two releases
+  declare -xg glibc_release_fpr="35B17DF5752577CA0C541CEB94BFDF4484AD142F"
+  declare -xg glibc_gcc_release_fpr="13975A70E63C361C73AE69EF6EEB81F8981C74C7"
+  mflibs::shell::text::cyan "Using glibc version: ${glibc_version} (C++ runtime from GCC ${glibc_gcc_version})"
 }
 
 ################################################################################

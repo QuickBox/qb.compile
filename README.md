@@ -25,6 +25,7 @@ The codename is read from `/etc/os-release`. Each module carries its own per-cod
 | libtorrent-rasterbar | `--libtorrent-rasterbar` | `.deb` |
 | Python 3 libtorrent bindings | `--python3-libtorrent` | `.deb` |
 | libvips with its image decoders | `--libvips` | `quickbox-libvips` `.deb`, kept in a private prefix |
+| glibc and C++ runtime | `--glibc` | `quickbox-glibc` `.deb`, kept in a private prefix |
 | libtorrent (rakshasa) | `--libtorrent` | `.deb` |
 | xmlrpc-c | `--xmlrpc-c` | `.deb` |
 | rTorrent | `--rtorrent` | `.deb` (builds xmlrpc-c and libtorrent first) |
@@ -75,6 +76,7 @@ Compilation options:
 | `--boost` | Compile Boost |
 | `--cmake` | Compile CMake |
 | `--gcc` | Compile GCC |
+| `--glibc` | Compile a newer glibc and C++ runtime for programs that need one, packaged in `/usr/lib/quickbox/glibc` |
 | `--deluge` | Compile Deluge (headless) |
 | `--intel-media-driver` | Compile Intel Media Driver (deprecated, on request only) |
 | `--libtorrent` | Compile libtorrent (rakshasa), for rTorrent |
@@ -141,6 +143,18 @@ pkg-config --modversion vips
 ```
 
 The flags from `pkg-config --libs` already carry the library path. `LD_RUN_PATH` covers build systems that read only the `-L` part. Building against it also needs `libglib2.0-dev`.
+
+### glibc
+
+`--glibc` builds one package, `quickbox-glibc`, for programs that need a newer C library than Ubuntu 22.04 and Debian 12 ship. It holds glibc 2.41 with the fixes of its release branch, and `libstdc++` and `libgcc_s` from GCC 15.3.0. Both releases are checked against the GNU release keys. The pins are in `qbcompile::get::glibc_version`; to pick up security fixes, move `glibc_branch_commit` to the newest commit of the release branch and raise `glibc_build_rev`.
+
+Everything is installed in `/usr/lib/quickbox/glibc`. The system's own `libc6` and `libstdc++6` packages are not replaced, and no program uses the private copy unless its interpreter names it:
+
+```bash
+patchelf --set-interpreter /usr/lib/quickbox/glibc/lib/ld-linux-x86-64.so.2 <program>
+```
+
+Nothing else is needed. The loader searches its own directory first and the system's library directories after it, without the system's library cache, so a library that lies in any other directory needs a run path in the program. Do not set `LD_LIBRARY_PATH` to the private directory: the system's own programs would load it and fail.
 
 ### Build parallelism
 

@@ -2,7 +2,7 @@
 ################################################################################
 # <START METADATA>
 # @file_name: qb-compile
-# @version: 1.2.724
+# @version: 1.2.725
 # @project_name: qb-compile
 # @brief: This script compiles qbittorrent-nox, Qt6, libtorrent-rasterbar, libtorrent,
 # rtorrent, transmission, Python, and deluge from source based on user-defined options.
@@ -18,6 +18,7 @@
 #  --rasterbar-version       : Specify a custom libtorrent-rasterbar version (e.g., 2.0.15) instead of the pinned default
 #  --libtorrent              : Compile libtorrent (for rTorrent)
 #  --libtorrent-version      : Specify a custom libtorrent version (e.g., 0.13.8) instead of latest
+#  --glibc                   : Compile a private, newer glibc and C++ runtime (for Ubuntu 22.04 and Debian 12)
 #  --libvips                 : Compile libvips and its image decoders into a private prefix (for Immich)
 #  --python                  : Compile Python 3.11.5 & 3.13.5 and create .deb packages (skips native OS versions)
 #  --python3-libtorrent      : Compile Python3 libtorrent bindings
@@ -132,7 +133,7 @@ qbcompile::environment::init() {
     mflibs::import shell,status,log,info,qbcompile
     qbcompile::import help, \
       download,essentials,get,update,view, \
-      compile-boost,compile-cmake,compile-deluge,compile-gcc,compile-intel-media-drivers, \
+      compile-boost,compile-cmake,compile-deluge,compile-gcc,compile-glibc,compile-intel-media-drivers, \
       compile-libcurl,compile-libtorrent,compile-libtorrent-rasterbar,compile-python, \
       compile-libvips,compile-python3-libtorrent,compile-qbittorrent,compile-qt6,compile-rtorrent, \
       compile-transmission,compile-xmlrpc-c
@@ -165,6 +166,7 @@ qbcompile::parse_arguments() {
   declare -xg compile_qbittorrent=false          # flag for compiling qbittorrent
   declare -xg compile_libtorrent_rasterbar=false # flag for compiling libtorrent-rasterbar
   declare -xg compile_libtorrent=false           # flag for compiling libtorrent
+  declare -xg compile_glibc=false                # flag for compiling the private glibc and C++ runtime
   declare -xg compile_libvips=false              # flag for compiling libvips and its image decoders
   declare -xg compile_rtorrent=false             # flag for compiling rtorrent
   declare -xg compile_transmission=false         # flag for compiling transmission
@@ -204,6 +206,10 @@ qbcompile::parse_arguments() {
       ;;
     --libtorrent-rasterbar)
       compile_libtorrent_rasterbar=true
+      shift
+      ;;
+    --glibc)
+      compile_glibc=true
       shift
       ;;
     --libvips)
@@ -296,7 +302,7 @@ qbcompile::parse_arguments() {
       shift
       ;;
     -i | --install)
-      packages=("boost" "cmake" "gcc" "libtorrent-rakshasa" "libtorrent-rasterbar" "libvips" "qbittorrent" "qt6" "rtorrent" "transmission" "xmlrpc-c")
+      packages=("boost" "cmake" "gcc" "glibc" "libtorrent-rakshasa" "libtorrent-rasterbar" "libvips" "qbittorrent" "qt6" "rtorrent" "transmission" "xmlrpc-c")
       mflibs::shell::text::blue "Select a package to install by entering its corresponding number:"
       # Display the list of packages with numbering
       for i in "${!packages[@]}"; do
@@ -326,6 +332,7 @@ qbcompile::parse_arguments() {
         # Handle multiple packages for libtorrent-rasterbar
         filename_patterns=("libtorrent-rasterbar_*.deb" "python3-libtorrent_*.deb")
         ;;
+      glibc) filename_patterns=("quickbox-glibc_*.deb") ;;
       libvips) filename_patterns=("quickbox-libvips_*.deb") ;;
       qbittorrent) filename_patterns=("qbittorrent-nox_*.deb") ;;
       qt6) filename_patterns=("libqt6essentials-dev_*.deb") ;;
@@ -404,6 +411,7 @@ qbcompile::main() {
   [[ ${compile_xmlrpc} == true ]] && qbcompile::compile::xmlrpc
   [[ ${compile_libtorrent} == true ]] && qbcompile::compile::libtorrent
   [[ ${compile_rtorrent} == true ]] && qbcompile::compile::rtorrent
+  [[ ${compile_glibc} == true ]] && qbcompile::compile::glibc
   [[ ${compile_libvips} == true ]] && qbcompile::compile::libvips
   [[ ${compile_qt6} == true ]] && qbcompile::compile::qt6
   [[ ${compile_qbittorrent} == true ]] && qbcompile::compile::qbittorrent

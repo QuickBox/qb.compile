@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ################################################################################
 # @file_name: essentials
-# @version: 1.0.15
+# @version: 1.0.16
 # @project_name: qb-compile
 # @description: Essential functions for qb-compile
 #
@@ -226,6 +226,11 @@ qbcompile::install::dependencies() {
   # Install additional dependencies for rTorrent
   if [[ ${compile_rtorrent} == true ]]; then
     mflibs::log "apt-get install -y libsigc++-2.0-dev libxml2-dev libncurses-dev" || fix_broken_install
+  fi
+  # Install additional dependencies for the private glibc and its C++ runtime
+  if [[ ${compile_glibc} == true ]]; then
+    mflibs::log "apt-get install -y gawk bison python3 gettext texinfo patch gpgv xz-utils \
+    linux-libc-dev libgmp-dev libmpfr-dev libmpc-dev zlib1g-dev" || fix_broken_install
   fi
   # Install additional dependencies for libvips and its image decoders
   if [[ ${compile_libvips} == true ]]; then

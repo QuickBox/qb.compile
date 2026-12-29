@@ -15,6 +15,7 @@ _qbcompile_autocomplete() {
 		"--cmake"
 		"--deluge"
 		"--gcc"
+		"--glibc"
 		"--intel-media-driver"
 		"--libtorrent"
 		"--libtorrent-rasterbar"
